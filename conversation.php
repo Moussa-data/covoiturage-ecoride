@@ -26,16 +26,6 @@ $autreId   = (int) ($_GET['avec']   ?? 0);
 if (!canMessage($user['id'], $trajetId, $autreId)) {
   http_response_code(403);
 
-  // === DIAGNOSTIC DÉTAILLÉ ===
-  // On regarde précisément pourquoi canMessage a refusé.
-  $stmtDiag = db()->prepare("SELECT user_id FROM trajets WHERE id = :id");
-  $stmtDiag->execute(['id' => $trajetId]);
-  $cond = $stmtDiag->fetchColumn();
-  $conducteurId = $cond !== false ? (int) $cond : null;
-
-  $resa1 = $conducteurId !== null ? reservationExiste($user['id'], $trajetId)  : false; // moi ?
-  $resa2 = $conducteurId !== null ? reservationExiste($autreId, $trajetId)     : false; // l'autre ?
-
   $pageTitle = 'Conversation indisponible — EcoRide';
   include __DIR__ . '/partials/header.php';
   ?>
@@ -43,20 +33,6 @@ if (!canMessage($user['id'], $trajetId, $autreId)) {
     <div class="empty empty-large">
       <h1>Conversation indisponible</h1>
       <p>Vous n'avez pas accès à cette conversation. Vous pouvez discuter uniquement avec les conducteurs des trajets que vous avez réservés (ou vos passagers si vous êtes conducteur).</p>
-
-      <details style="margin:24px auto; max-width:560px; text-align:left; background:#fef2f2; padding:16px; border-radius:8px; border:1px solid #fecaca;">
-        <summary style="cursor:pointer; font-weight:600; color:#b91c1c;">🔍 Détails techniques (debug)</summary>
-        <ul style="margin-top:12px; font-size:0.9rem; line-height:1.7; color:#374151;">
-          <li>Trajet ID dans l'URL : <code><?= htmlspecialchars((string) $trajetId) ?></code></li>
-          <li>Autre user ID dans l'URL : <code><?= htmlspecialchars((string) $autreId) ?></code></li>
-          <li>Mon user ID : <code><?= htmlspecialchars((string) $user['id']) ?></code></li>
-          <li>user_id du trajet en BDD : <code><?= $conducteurId === null ? 'NULL ❌ trajet orphelin' : $conducteurId ?></code></li>
-          <li>Suis-je le conducteur ? <strong><?= $conducteurId === $user['id'] ? 'oui' : 'non' ?></strong></li>
-          <li>L'autre user est-il le conducteur ? <strong><?= $conducteurId === $autreId ? 'oui' : 'non' ?></strong></li>
-          <li>J'ai réservé ce trajet ? <strong><?= $resa1 ? 'oui' : 'NON ❌' ?></strong></li>
-          <li>L'autre a réservé ce trajet ? <strong><?= $resa2 ? 'oui' : 'NON ❌' ?></strong></li>
-        </ul>
-      </details>
 
       <a href="/messagerie.php" class="btn btn-primary">Retour</a>
     </div>

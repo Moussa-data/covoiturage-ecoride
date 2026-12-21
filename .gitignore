@@ -7,6 +7,7 @@
 
 # ---- Base de données & logs ----
 data/*.sqlite
+data/users.json
 data/*.sqlite-journal
 data/php-errors.log
 
