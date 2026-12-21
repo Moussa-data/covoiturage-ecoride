@@ -131,7 +131,7 @@ include __DIR__ . '/partials/header.php';
         <span class="role-icon">👑</span>
         <div>
           <strong>Administrateur</strong>
-          <span class="role-desc">Vous avez accès à tout, dont la <a href="/debug.php">page de debug</a>.</span>
+          <span class="role-desc">Vous avez accès à tout, dont le tableau de bord.</span>
         </div>
       </div>
     <?php endif; ?>

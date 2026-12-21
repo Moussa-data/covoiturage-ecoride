@@ -28,6 +28,17 @@ Options -Indexes
   Require all denied
 </FilesMatch>
 
+# Bloque la lecture des notes internes (README.md, DEPLOY.md...) et des scripts
+<FilesMatch "\.(md|sh|log|bak)$">
+  Require all denied
+</FilesMatch>
+
+# L'ancienne page de debug a été retirée du site : si une copie traîne
+# encore sur le serveur, elle reste inaccessible.
+<Files "debug.php">
+  Require all denied
+</Files>
+
 # Cache les infos PHP/Apache
 ServerSignature Off
 

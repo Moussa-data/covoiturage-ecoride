@@ -615,7 +615,6 @@ include __DIR__ . '/partials/header.php';
           <?php endforeach; ?>
         </ul>
       <?php endif; ?>
-      <p><a href="/debug.php" class="btn btn-ghost btn-sm">Page de debug complète</a></p>
     </article>
 
     <article class="tdb-carte" id="stockage">
