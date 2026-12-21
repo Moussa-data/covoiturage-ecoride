@@ -110,6 +110,7 @@ $user       = currentUser(); // null si pas connecté
         <strong>Version bêta.</strong>
         EcoRide est en test entre proches : la participation se règle directement au conducteur.
         <a href="/signaler.php?page=<?= urlencode($_SERVER['REQUEST_URI'] ?? '/') ?>">Signaler un problème</a>
+                · <a href="mailto:m.wanecamara@gmail.com?subject=<?= rawurlencode('Demande de démo EcoRide') ?>">Demander une démo</a>
       </div>
     </div>
   <?php endif; ?>
