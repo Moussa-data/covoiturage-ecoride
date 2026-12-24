@@ -12,7 +12,11 @@ if (isLoggedIn()) {
 $valeurs = ['email' => ''];
 $erreurGenerale = '';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+// Protection CSRF : un envoi sans jeton valide (page restée ouverte trop
+// longtemps, ou formulaire envoyé depuis un autre site) n'est pas traité.
+$pageExpiree = $_SERVER['REQUEST_METHOD'] === 'POST' && !csrfVerify($_POST['csrf_token'] ?? null);
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$pageExpiree) {
   $valeurs['email'] = trim($_POST['email'] ?? '');
   $motDePasse       = $_POST['mot_de_passe'] ?? '';
 
@@ -26,6 +30,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Login réussi : on redirige vers la page initialement demandée si on en a une
     $redirect = $_SESSION['redirect_after_login'] ?? '/';
     unset($_SESSION['redirect_after_login']);
+    // On ne redirige que vers une page de CE site : un chemin qui commence
+    // par un seul « / » (« //autre-site.fr » enverrait le membre ailleurs).
+    if (!is_string($redirect) || !preg_match('#^/(?![/\\\\])#', $redirect)) {
+      $redirect = '/';
+    }
     header('Location: ' . $redirect);
     exit;
   } else {
@@ -51,7 +60,14 @@ include __DIR__ . '/partials/header.php';
       </div>
     <?php endif; ?>
 
+    <?php if (!empty($pageExpiree)): ?>
+      <div class="form-banner form-banner-error" role="alert">
+        ⚠️ La page a expiré. Vérifiez vos informations puis envoyez de nouveau.
+      </div>
+    <?php endif; ?>
+
     <form method="POST" action="" class="auth-form" novalidate>
+      <?= csrfField() ?>
 
       <div class="form-field">
         <label for="email">Email</label>

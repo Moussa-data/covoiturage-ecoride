@@ -63,7 +63,11 @@ $succes  = false;
 // Traitement du POST (quand l'utilisateur soumet le formulaire)
 // =============================================================
 // $_SERVER['REQUEST_METHOD'] vaut "GET" à la première visite, "POST" à la soumission.
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+// Protection CSRF : un envoi sans jeton valide (page restée ouverte trop
+// longtemps, ou formulaire envoyé depuis un autre site) n'est pas traité.
+$pageExpiree = $_SERVER['REQUEST_METHOD'] === 'POST' && !csrfVerify($_POST['csrf_token'] ?? null);
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$pageExpiree) {
 
   // -------- 1. On récupère et nettoie les valeurs envoyées --------
   // trim() enlève les espaces avant/après. Toujours penser à nettoyer.
@@ -292,7 +296,14 @@ include __DIR__ . '/partials/header.php';
     novalidate     → on désactive la validation HTML5 native pour montrer
                      la validation PHP (sinon le navigateur bloque avant)
   -->
-  <form method="POST" action="" class="form-trajet" novalidate>
+  <?php if (!empty($pageExpiree)): ?>
+      <div class="form-banner form-banner-error" role="alert">
+        ⚠️ La page a expiré. Vérifiez vos informations puis envoyez de nouveau.
+      </div>
+    <?php endif; ?>
+
+    <form method="POST" action="" class="form-trajet" novalidate>
+      <?= csrfField() ?>
 
     <?php include __DIR__ . '/partials/villes-idf.php'; ?>
 

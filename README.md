@@ -4,7 +4,12 @@
 > (domicile-travail, gare, aéroport) et longs trajets entre villes.
 > Entièrement codée à la main en PHP / SQLite, sans framework.
 
-🔗 **Démo en ligne** : [https://moussa.alwaysdata.net](https://moussa.alwaysdata.net) — version de démonstration (réservations désactivées)
+🔗 **En ligne** : [https://moussa.alwaysdata.net](https://moussa.alwaysdata.net)
+
+**Statut : bêta.** Le site est en test entre proches, sur code d'invitation : pas de
+commission, le passager règle le conducteur directement. Tant que les testeurs n'ont
+rien publié, la liste des trajets réels est vide ; le lien **« Essayer la démo »** du
+bandeau montre le site rempli de trajets fictifs.
 
 ![Page d'accueil d'EcoRide](docs/capture-accueil.jpg)
 
@@ -35,7 +40,7 @@
 - 🔑 **Mot de passe oublié** par e-mail (jeton aléatoire haché, valable 1 h, usage unique) et **limite de 5 tentatives** de connexion
 - ✉️ **Envoi d'e-mails par SMTP** avec page admin de diagnostic
 - 💶 **Frais de service** de 15 % (minimum 0,30 €) affichés avant la réservation
-- 🧪 **Mode démonstration** activable : bandeau sur toutes les pages, réservations bloquées côté serveur
+- 🧪 **Mode démonstration isolé** : chaque visiteur peut l'ouvrir sans compte ; base fictive séparée et en lecture seule, aucune réservation, aucun e-mail (voir plus bas)
 - ⚖️ **Pages légales** : CGU, politique de confidentialité RGPD, mentions légales, consentement à l'inscription
 - 🔎 **SEO** : balise canonical, image Open Graph, données structurées, sitemap
 
@@ -66,10 +71,25 @@ EcoRide/
 ├── api/
 │   └── trajets.php       # Endpoint JSON
 ├── data/
-│   ├── ecoride.sqlite    # BDD (créée auto au 1er run)
-│   └── *.json            # Seed initial (importé une fois)
+│   ├── ecoride.sqlite    # BDD réelle (créée vide au 1er run, jamais dans le dépôt)
+│   └── demo.sqlite       # BDD fictive de la démonstration (reconstruite chaque jour)
+├── tests/                # Tests automatisés (ligne de commande uniquement)
 └── assets/css/, assets/js/
 ```
+
+## 🧪 Mode démonstration
+
+Le lien « Essayer la démo » (`/demo.php`) fait passer **la session du visiteur** en démonstration.
+Tant qu'il y reste :
+
+- le site lit `data/demo.sqlite`, une base **séparée** qui ne contient que 8 conducteurs et
+  16 trajets fictifs (Paris → Lyon, Île-de-France, Lille, Rouen…), tous étiquetés « Trajet fictif » ;
+- cette base est ouverte en **lecture seule** (`PRAGMA query_only`) ;
+- tout envoi de formulaire est refusé avant d'atteindre la base, les pages de compte sont fermées ;
+- **aucun e-mail** ne part ;
+- la vraie base n'est jamais ouverte : trajets fictifs et trajets réels ne peuvent pas se mélanger.
+
+« Quitter la démo » revient au site normal ; un membre connecté retrouve son compte. Le code est dans `lib/demo.php`.
 
 ## 🔒 Sécurité
 
@@ -90,6 +110,22 @@ EcoRide/
 | Force brute | Blocage 15 min après 5 échecs (e-mail ou IP hachée) |
 | Réinitialisation | Jeton `random_bytes`, seul son hash SHA-256 est stocké, expiration 1 h |
 | RGPD | Police auto-hébergée (aucun appel à Google), un seul cookie de session |
+| Mode local | Activé seulement si la requête vient de la machine elle-même (un en-tête `Host: localhost` ne suffit pas) |
+| Liens des e-mails | Construits avec l'adresse officielle du site, jamais avec le nom d'hôte reçu |
+| Données | Aucun compte ni export dans le dépôt (`data/*.json` et `*.sqlite` ignorés) |
+| Réservations simultanées | `UPDATE … WHERE places_dispo >= :places` dans la transaction, testé avec 8 demandes en parallèle |
+
+Ces mesures réduisent les risques connus ; elles ne constituent pas un audit de sécurité externe.
+
+## ✅ Tests
+
+```bash
+php tests/run.php                # 102 vérifications : inscription, connexion, réservations, messagerie, avis…
+bash tests/http.sh               # 53 vérifications « comme un visiteur » : pages, CSRF, rôles, démonstration
+node tests/calculateur.test.js   # calculateur d'économies sur des cas connus
+```
+
+Les tests utilisent une base **temporaire** (variable `ECORIDE_DB`) : la vraie base n'est jamais ouverte et aucun e-mail n'est envoyé.
 
 ## 🛠️ Stack technique
 
@@ -115,6 +151,11 @@ open http://localhost:8000
 ```
 
 La BDD SQLite et le schéma sont créés **automatiquement** au premier accès (migrations idempotentes dans `lib/db.php`).
+Elle démarre vide. Pour donner les droits d'administration au premier compte créé :
+
+```bash
+php -r '(new PDO("sqlite:data/ecoride.sqlite"))->exec("UPDATE users SET est_admin = 1 WHERE id = 1");'
+```
 
 ## 🌐 Déploiement
 

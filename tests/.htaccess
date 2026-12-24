@@ -1,0 +1,3 @@
+# Les tests ne sont jamais accessibles depuis le site : ils se lancent
+# uniquement en ligne de commande (php tests/run.php).
+Require all denied

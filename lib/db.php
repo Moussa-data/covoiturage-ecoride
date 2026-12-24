@@ -22,7 +22,26 @@
  *    → On la crée à la première demande, on la garde dans une variable statique.
  */
 
-const DB_FILE = __DIR__ . '/../data/ecoride.sqlite';
+const DB_FILE      = __DIR__ . '/../data/ecoride.sqlite';   // la vraie base (bêta)
+const DB_FILE_DEMO = __DIR__ . '/../data/demo.sqlite';      // la base fictive de la démonstration
+
+
+/**
+ * Quel fichier de base utiliser pour cette requête ?
+ *  - tests automatisés : un fichier temporaire, donné par la variable
+ *    d'environnement ECORIDE_DB (jamais la vraie base) ;
+ *  - visiteur en démonstration : la base fictive ;
+ *  - sinon : la vraie base.
+ */
+function cheminBase(): string
+{
+  $demo = defined('DEMO_MODE') && DEMO_MODE;
+  $test = getenv('ECORIDE_DB');
+  if (is_string($test) && $test !== '') {
+    return $demo ? $test . '.demo' : $test;
+  }
+  return $demo ? DB_FILE_DEMO : DB_FILE;
+}
 
 
 /**
@@ -37,10 +56,23 @@ function db(): PDO
     return $pdo;
   }
 
-  $premierLancement = !file_exists(DB_FILE);
+  $fichier = cheminBase();
+  $estDemo = defined('DEMO_MODE') && DEMO_MODE;
+
+  // La base de démonstration est reconstruite chaque jour (ses trajets
+  // fictifs ont des dates « à partir de demain »).
+  if ($estDemo) {
+    require_once __DIR__ . '/demo.php';
+    demoPreparerFichier($fichier);
+  }
+
+  $premierLancement = !file_exists($fichier);
 
   // Connexion à SQLite. Le fichier est créé automatiquement s'il n'existe pas.
-  $pdo = new PDO('sqlite:' . DB_FILE);
+  $pdo = new PDO('sqlite:' . $fichier);
+  // Deux requêtes en même temps : on attend jusqu'à 5 s que l'autre ait fini
+  // d'écrire, au lieu d'échouer tout de suite (« database is locked »).
+  $pdo->setAttribute(PDO::ATTR_TIMEOUT, 5);
 
   // Configuration importante :
   $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -53,10 +85,10 @@ function db(): PDO
   // Active les clés étrangères dans SQLite (désactivées par défaut !)
   $pdo->exec('PRAGMA foreign_keys = ON');
 
-  // Premier lancement : on crée les tables et on importe les données existantes
+  // Premier lancement : on crée les tables. La vraie base démarre VIDE :
+  // aucun compte ni trajet n'est importé depuis un fichier du dépôt.
   if ($premierLancement) {
     initSchema($pdo);
-    seedFromJson($pdo);
   }
 
   // La table reservations est créée à la demande (rétrocompatible avec
@@ -82,6 +114,14 @@ function db(): PDO
   migrateFonctionnalitesV3($pdo);
   require_once __DIR__ . '/beta.php';
   migrateBeta($pdo);
+
+  if ($estDemo) {
+    // Trajets et conducteurs fictifs (une seule fois par reconstruction)…
+    demoRemplir($pdo);
+    // …puis la base passe en LECTURE SEULE : même si une page essayait
+    // d'écrire (réservation, message, compte), SQLite refuserait.
+    $pdo->exec('PRAGMA query_only = ON');
+  }
 
   return $pdo;
 }
@@ -379,90 +419,6 @@ function initSchema(PDO $pdo): void
   $pdo->exec("CREATE INDEX idx_trajets_date    ON trajets(date);");
   $pdo->exec("CREATE INDEX idx_trajets_depart  ON trajets(depart);");
   $pdo->exec("CREATE INDEX idx_trajets_arrivee ON trajets(arrivee);");
-}
-
-
-/**
- * Importe les données existantes depuis les JSON dans la base.
- * Permet de ne rien perdre lors du passage JSON → SQL.
- */
-function seedFromJson(PDO $pdo): void
-{
-  // ----- USERS -----
-  $usersFile = __DIR__ . '/../data/users.json';
-  if (file_exists($usersFile)) {
-    $users = json_decode(file_get_contents($usersFile), true) ?: [];
-    $stmt = $pdo->prepare("
-      INSERT INTO users (id, nom, email, mot_de_passe, cree_le)
-      VALUES (:id, :nom, :email, :mdp, :cree_le)
-    ");
-    foreach ($users as $u) {
-      $stmt->execute([
-        'id'      => $u['id'],
-        'nom'     => $u['nom'],
-        'email'   => $u['email'],
-        'mdp'     => $u['mot_de_passe'],
-        'cree_le' => $u['cree_le'],
-      ]);
-    }
-  }
-
-  // ----- TRAJETS -----
-  $trajetsFile = __DIR__ . '/../data/trajets.json';
-  if (file_exists($trajetsFile)) {
-    $trajets = json_decode(file_get_contents($trajetsFile), true) ?: [];
-    $stmt = $pdo->prepare("
-      INSERT INTO trajets (
-        id,
-        conducteur_nom, conducteur_note, conducteur_avatar,
-        conducteur_trajets_effectues, conducteur_verifie,
-        depart, depart_lieu, arrivee, arrivee_lieu,
-        heure_depart, heure_arrivee, duree, date,
-        prix, places_dispo, type_vehicule, modele_vehicule,
-        co2_economise_kg, description,
-        pref_fumeur, pref_animaux, pref_musique, pref_discussion
-      ) VALUES (
-        :id,
-        :c_nom, :c_note, :c_avatar,
-        :c_te, :c_verif,
-        :depart, :depart_lieu, :arrivee, :arrivee_lieu,
-        :hd, :ha, :duree, :date,
-        :prix, :places, :type_v, :modele,
-        :co2, :desc,
-        :pf, :pa, :pm, :pd
-      )
-    ");
-    foreach ($trajets as $t) {
-      $cond  = $t['conducteur'] ?? [];
-      $prefs = $t['preferences'] ?? [];
-      $stmt->execute([
-        'id'           => $t['id'] ?? null,
-        'c_nom'        => $cond['nom'] ?? '',
-        'c_note'       => $cond['note'] ?? 5.0,
-        'c_avatar'     => $cond['avatar'] ?? null,
-        'c_te'         => $cond['trajets_effectues'] ?? 0,
-        'c_verif'      => !empty($cond['verifie']) ? 1 : 0,
-        'depart'       => $t['depart'] ?? '',
-        'depart_lieu'  => $t['depart_lieu'] ?? '',
-        'arrivee'      => $t['arrivee'] ?? '',
-        'arrivee_lieu' => $t['arrivee_lieu'] ?? '',
-        'hd'           => $t['heure_depart'] ?? '',
-        'ha'           => $t['heure_arrivee'] ?? '',
-        'duree'        => $t['duree'] ?? null,
-        'date'         => $t['date'] ?? '',
-        'prix'         => $t['prix'] ?? 0,
-        'places'       => $t['places_dispo'] ?? 1,
-        'type_v'       => $t['type_vehicule'] ?? 'essence',
-        'modele'       => $t['modele_vehicule'] ?? null,
-        'co2'          => $t['co2_economise_kg'] ?? 0,
-        'desc'         => $t['description'] ?? null,
-        'pf'           => !empty($prefs['fumeur'])  ? 1 : 0,
-        'pa'           => !empty($prefs['animaux']) ? 1 : 0,
-        'pm'           => isset($prefs['musique']) ? ($prefs['musique'] ? 1 : 0) : 1,
-        'pd'           => $prefs['discussion'] ?? 'selon humeur',
-      ]);
-    }
-  }
 }
 
 

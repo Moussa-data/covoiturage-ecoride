@@ -18,22 +18,44 @@
 // On regarde le nom d'hôte. En local, c'est "ecoride.test" (Herd).
 // En prod, c'est "*.alwaysdata.net" ou un vrai domaine.
 $host = $_SERVER['HTTP_HOST'] ?? '';
-$isProd = !str_ends_with($host, '.test')
-       && !str_starts_with($host, 'localhost')
-       && !str_starts_with($host, '127.0.0.1');
+$nomLocal = str_ends_with($host, '.test')
+         || str_starts_with($host, 'localhost')
+         || str_starts_with($host, '127.0.0.1');
+// SÉCURITÉ : le nom d'hôte est envoyé par le visiteur, il peut donc mentir
+// (« Host: localhost »). On ne se considère en local que si, EN PLUS, la
+// requête vient vraiment de cette machine. Sinon un inconnu pourrait activer
+// le mode local en ligne (erreurs affichées, lien de réinitialisation visible).
+$depuisCetteMachine = in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)
+                   || PHP_SAPI === 'cli';
+$isProd = !($nomLocal && $depuisCetteMachine);
 define('IS_PROD', $isProd);
+
+// Adresse officielle du site en ligne. Les liens envoyés par e-mail
+// (réinitialisation, vérification) sont construits avec elle, jamais avec
+// le nom d'hôte reçu dans la requête.
+const URL_SITE_PROD = 'https://moussa.alwaysdata.net';
+
+/** Adresse de base du site : fixe en ligne, celle du navigateur en local. */
+function urlSite(): string
+{
+  if (IS_PROD) {
+    return URL_SITE_PROD;
+  }
+  return 'http://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
+}
 
 
 // =============================================================
 // Mode du site
 // =============================================================
-// DEMO_MODE  true  → vitrine : réservations désactivées, trajets d'exemple.
 // BETA_MODE  true  → test entre amis : réservations actives, inscription sur
 //                    code d'invitation, AUCUNE commission, le passager paie
 //                    le conducteur en direct (rien ne transite par le site).
-// Les deux à false → lancement public (paiement en ligne et commission,
+//            false → lancement public (paiement en ligne et commission,
 //                    à mettre en place avant de passer ce cap).
-define('DEMO_MODE', false);
+// DEMO_MODE  n'est plus un réglage global : c'est le choix d'un visiteur
+//            (lien « Essayer la démo »), mémorisé dans SA session. Il est
+//            défini plus bas, juste après le démarrage de la session.
 define('BETA_MODE', true);
 
 // Adresse qui reçoit les signalements des testeurs
@@ -76,6 +98,15 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 // =============================================================
+// Mode démonstration (par visiteur)
+// =============================================================
+// true  → ce visiteur regarde la démo : base de données SÉPARÉE et fictive
+//         (data/demo.sqlite), en lecture seule, aucun e-mail, aucun compte.
+// false → site normal (bêta), avec la vraie base.
+// Les deux ne se mélangent jamais : voir lib/demo.php.
+define('DEMO_MODE', !empty($_SESSION['mode_demo']));
+
+// =============================================================
 // Autoloader PSR-4 simple pour les classes du namespace EcoRide\
 // =============================================================
 // Quand on écrit `new EcoRide\Models\User(...)`, PHP cherche le fichier
@@ -110,3 +141,7 @@ require_once __DIR__ . '/securite.php';
 require_once __DIR__ . '/mailer.php';
 require_once __DIR__ . '/profils.php';
 require_once __DIR__ . '/beta.php';
+require_once __DIR__ . '/demo.php';
+
+// En démonstration : aucune écriture, aucune page de compte.
+demoGarde();

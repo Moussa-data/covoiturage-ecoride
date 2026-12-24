@@ -3695,3 +3695,8 @@ a.tdb-chiffre:focus-visible { outline: 3px solid var(--menthe); outline-offset: 
 @media (prefers-reduced-motion: reduce) { a.tdb-chiffre { transition: none; } a.tdb-chiffre:hover { transform: none; } .tdb-carte:target, .admin-section:target { animation: none; } }
 
 .tdb-carte, .admin-section { scroll-margin-top: 96px; }
+
+/* ---------- Mode démonstration (décembre 2026) ---------- */
+.badge-fictif { background: #EEF2FF; color: #3730A3; }
+.demo-banner a { font-weight: 700; margin-left: 6px; }
+.demo-message { display: block; margin-top: 6px; font-weight: 700; }

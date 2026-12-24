@@ -140,8 +140,7 @@ function demanderReinitialisation(string $email): ?string
     't'   => time(),
   ]);
 
-  $schema = IS_PROD ? 'https' : 'http';
-  $lien   = $schema . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . '/reinitialiser.php?token=' . $token;
+  $lien   = urlSite() . '/reinitialiser.php?token=' . $token;
 
   $sujet = 'Réinitialisation de votre mot de passe EcoRide';
   $corps = "Bonjour " . $user['nom'] . ",\n\n"

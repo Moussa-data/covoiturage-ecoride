@@ -46,8 +46,7 @@ EcoRide/
 │
 ├── data/
 │   ├── ecoride.sqlite       # BDD principale
-│   ├── trajets.json         # données initiales (importées au 1er run)
-│   └── users.json           # données initiales
+│   └── demo.sqlite          # base fictive de la démonstration (créée automatiquement)
 │
 └── assets/
     ├── css/style.css        # Tous les styles
