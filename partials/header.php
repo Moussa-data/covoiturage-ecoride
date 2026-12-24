@@ -99,8 +99,13 @@ $user       = currentUser(); // null si pas connecté
     <!-- Bandeau de démonstration : visible sur toutes les pages -->
     <div class="demo-banner" role="note">
       <div class="container">
-        <strong>Version de démonstration.</strong>
-        Les réservations sont désactivées et aucun trajet réel n'est organisé sur ce site.
+        <strong>Démonstration.</strong>
+        Conducteurs, trajets et prix sont fictifs. Aucune réservation, aucun compte, aucun e-mail.
+        <a href="/demo.php?quitter=1" rel="nofollow">Quitter la démo</a>
+        <?php if (!empty($_SESSION['demo_message'])): ?>
+          <span class="demo-message" role="status"><?= htmlspecialchars($_SESSION['demo_message']) ?></span>
+          <?php unset($_SESSION['demo_message']); ?>
+        <?php endif; ?>
       </div>
     </div>
   <?php elseif (BETA_MODE): ?>
@@ -110,7 +115,8 @@ $user       = currentUser(); // null si pas connecté
         <strong>Version bêta.</strong>
         EcoRide est en test entre proches : la participation se règle directement au conducteur.
         <a href="/signaler.php?page=<?= urlencode($_SERVER['REQUEST_URI'] ?? '/') ?>">Signaler un problème</a>
-                · <a href="/demande-demo.php">Demander une démo</a>
+        · <a href="/demo.php" rel="nofollow">Essayer la démo</a>
+        · <a href="/demande-demo.php">Demander une démo</a>
       </div>
     </div>
   <?php endif; ?>

@@ -55,11 +55,11 @@ fi
 # Copie des fichiers du site (sans data/, sans les fichiers de travail)
 if command -v rsync >/dev/null 2>&1; then
   rsync -a --exclude '/.git' --exclude '/.github' --exclude '/data' --exclude '/docs' \
-           --exclude '/deploy' --exclude '*.md' --exclude 'ChatGPT Image*' --exclude '/.gitignore' \
+           --exclude '/deploy' --exclude '/tests' --exclude '*.md' --exclude 'ChatGPT Image*' --exclude '/.gitignore' \
            ./ "$WWW/"
 else
   tar cf - --exclude './.git' --exclude './.github' --exclude './data' --exclude './docs' \
-           --exclude './deploy' --exclude '*.md' --exclude './ChatGPT Image*' --exclude './.gitignore' \
+           --exclude './deploy' --exclude './tests' --exclude '*.md' --exclude './ChatGPT Image*' --exclude './.gitignore' \
            . | tar xf - -C "$WWW"
 fi
 

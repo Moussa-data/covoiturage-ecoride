@@ -14,7 +14,11 @@ if (isLoggedIn()) {
 $valeurs = ['nom' => '', 'email' => '', 'code' => normaliserCodeInvitation((string) ($_GET['code'] ?? ''))];
 $erreurs = [];
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+// Protection CSRF : un envoi sans jeton valide (page restée ouverte trop
+// longtemps, ou formulaire envoyé depuis un autre site) n'est pas traité.
+$pageExpiree = $_SERVER['REQUEST_METHOD'] === 'POST' && !csrfVerify($_POST['csrf_token'] ?? null);
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$pageExpiree) {
   $valeurs['nom']   = trim($_POST['nom']   ?? '');
   $valeurs['email'] = trim($_POST['email'] ?? '');
   $valeurs['code']  = normaliserCodeInvitation((string) ($_POST['code'] ?? ''));
@@ -84,7 +88,14 @@ include __DIR__ . '/partials/header.php';
       </div>
     <?php endif; ?>
 
+    <?php if (!empty($pageExpiree)): ?>
+      <div class="form-banner form-banner-error" role="alert">
+        ⚠️ La page a expiré. Vérifiez vos informations puis envoyez de nouveau.
+      </div>
+    <?php endif; ?>
+
     <form method="POST" action="" class="auth-form" novalidate>
+      <?= csrfField() ?>
 
       <?php if (BETA_MODE): ?>
         <div class="form-field <?= isset($erreurs['code']) ? 'has-error' : '' ?>">

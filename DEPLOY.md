@@ -60,7 +60,7 @@ Si tu vois ces fichiers/dossiers, **NE LES UPLOAD PAS** (ou supprime-les après)
 
 Tous les fichiers `.php`, `.htaccess`, le dossier `assets/`, `lib/`, `partials/`, `api/`, et le **fichier vide `data/.htaccess`**.
 
-Pour le dossier `data/`, **uploade juste les `.json` initiaux** (`trajets.json`, `users.json`). La BDD SQLite sera créée automatiquement au premier accès grâce à nos migrations.
+Dans le dossier `data/`, **n'envoie que le fichier `.htaccess`**. La BDD SQLite est créée vide, automatiquement, au premier accès. Il n'y a plus de fichiers `.json` à envoyer : aucun compte ni trajet ne doit se trouver dans le dépôt.
 
 ---
 

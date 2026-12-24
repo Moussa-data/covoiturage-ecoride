@@ -29,6 +29,11 @@ function envoyerEmail(string $destinataire, string $sujet, string $corps): array
 {
   $journal = [];
 
+  // Démonstration ou tests automatisés : AUCUN e-mail ne part, quoi qu'il arrive.
+  if ((defined('DEMO_MODE') && DEMO_MODE) || getenv('ECORIDE_DB')) {
+    return ['ok' => false, 'methode' => 'aucune', 'journal' => ['Envoi désactivé (démonstration ou test).']];
+  }
+
   if (!filter_var($destinataire, FILTER_VALIDATE_EMAIL)) {
     return ['ok' => false, 'methode' => 'aucune', 'journal' => ['Adresse destinataire invalide.']];
   }

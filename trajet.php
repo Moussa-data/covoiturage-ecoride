@@ -335,7 +335,12 @@ include __DIR__ . '/partials/header.php';
           <p class="recap-note recap-note-demande">✋ Réservation sur demande : le conducteur accepte chaque passager. Vous êtes prévenu par e-mail.</p>
         <?php endif; ?>
 
-        <?php if (!$user): ?>
+        <?php if (DEMO_MODE): ?>
+          <button type="button" class="btn btn-reserve" disabled>
+            Réservation désactivée (démo)
+          </button>
+          <p class="recap-note">Trajet fictif : dans la démonstration, aucune réservation n'est enregistrée et aucun trajet réel n'est organisé.</p>
+        <?php elseif (!$user): ?>
           <a href="/connexion.php" class="btn btn-primary btn-reserve">
             Connectez-vous pour réserver
           </a>
@@ -368,11 +373,6 @@ include __DIR__ . '/partials/header.php';
           <button type="button" class="btn btn-reserve" disabled>
             Trajet complet
           </button>
-        <?php elseif (DEMO_MODE): ?>
-          <button type="button" class="btn btn-reserve" disabled>
-            Réservation désactivée (démo)
-          </button>
-          <p class="recap-note">Ce site est une démonstration : aucun trajet réel n'est organisé.</p>
         <?php else: ?>
           <form method="POST" action="/reserver.php" id="formReservation">
             <?= csrfField() ?>

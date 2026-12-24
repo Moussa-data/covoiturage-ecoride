@@ -50,6 +50,10 @@ class Reservation
     if ($trajet === null) {
       return $echec('Trajet introuvable.');
     }
+    $dateTrajet = (string) Database::value("SELECT date FROM trajets WHERE id = :id", ['id' => $trajetId]);
+    if ($dateTrajet !== '' && $dateTrajet < date('Y-m-d')) {
+      return $echec('Ce trajet est déjà passé.');
+    }
     if ($trajet->placesDispo <= 0) {
       return $echec('Désolé, ce trajet est complet.');
     }
@@ -95,7 +99,19 @@ class Reservation
 
       $pdo->commit();
       return ['ok' => true, 'error' => null, 'reservation_id' => $newId, 'statut' => $statut];
+    } catch (\PDOException $e) {
+      // Erreur de base de données (ex. deux clics en même temps → doublon
+      // refusé par la contrainte UNIQUE) : on ne montre jamais le message SQL
+      // au visiteur, on le journalise. À attraper AVANT RuntimeException,
+      // dont PDOException hérite.
+      if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+      }
+      error_log('[EcoRide] Réservation impossible : ' . $e->getMessage());
+      $doublon = str_contains($e->getMessage(), 'UNIQUE');
+      return $echec($doublon ? 'Vous avez déjà réservé ce trajet.' : 'La réservation n\'a pas pu être enregistrée. Réessayez dans un instant.');
     } catch (Exception $e) {
+      // Nos propres messages (« le trajet vient de devenir complet ») : affichables.
       if ($pdo->inTransaction()) {
         $pdo->rollBack();
       }
@@ -129,9 +145,21 @@ class Reservation
       if ($stmt->rowCount() === 0) {
         throw new RuntimeException('Il ne reste plus assez de places pour accepter cette demande.');
       }
-      Database::query("UPDATE reservations SET statut = 'confirmee' WHERE id = :id", ['id' => $reservationId]);
+      // « AND statut = 'en_attente' » : si deux clics arrivent en même temps,
+      // un seul retire les places ; l'autre est annulé.
+      $maj = Database::query(
+        "UPDATE reservations SET statut = 'confirmee' WHERE id = :id AND statut = 'en_attente'",
+        ['id' => $reservationId]
+      );
+      if ($maj->rowCount() === 0) {
+        throw new RuntimeException('Demande introuvable ou déjà traitée.');
+      }
       $pdo->commit();
       return ['ok' => true, 'error' => null];
+    } catch (\PDOException $e) {
+      if ($pdo->inTransaction()) $pdo->rollBack();
+      error_log('[EcoRide] Acceptation impossible : ' . $e->getMessage());
+      return ['ok' => false, 'error' => 'La demande n\'a pas pu être acceptée. Réessayez dans un instant.'];
     } catch (Exception $e) {
       if ($pdo->inTransaction()) $pdo->rollBack();
       return ['ok' => false, 'error' => $e->getMessage()];

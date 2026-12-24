@@ -58,6 +58,9 @@ $passagers = $passagers ?? 1;
     <span class="badge-vehicule badge-<?= htmlspecialchars($t['type_vehicule']) ?>">
       <?= $labelsVehicule[$t['type_vehicule']] ?? htmlspecialchars($t['type_vehicule']) ?>
     </span>
+    <?php if (DEMO_MODE): ?>
+      <span class="badge-mini badge-fictif">Trajet fictif</span>
+    <?php endif; ?>
     <?php if (!empty($t['serie_id'])): ?>
       <span class="badge-mini badge-regulier" title="Ce conducteur fait ce trajet régulièrement">↻ Régulier</span>
     <?php endif; ?>

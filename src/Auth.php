@@ -63,6 +63,12 @@ class Auth
    */
   public static function user(): ?User
   {
+    // En démonstration, personne n'est connecté : la base fictive n'a rien
+    // à voir avec les vrais comptes. La session du membre n'est pas détruite,
+    // il retrouve son compte en quittant la démo.
+    if (defined('DEMO_MODE') && DEMO_MODE) {
+      return null;
+    }
     if (self::$cachedUserChecked) {
       return self::$cachedUser;
     }
@@ -101,6 +107,11 @@ class Auth
    */
   public static function requireLogin(): void
   {
+    if (defined('DEMO_MODE') && DEMO_MODE) {
+      $_SESSION['demo_message'] = 'Cette page demande un compte. Quittez la démonstration pour vous connecter.';
+      header('Location: /');
+      exit;
+    }
     if (!self::check()) {
       $_SESSION['redirect_after_login'] = $_SERVER['REQUEST_URI'] ?? '/';
       header('Location: /connexion.php');

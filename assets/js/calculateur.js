@@ -8,7 +8,24 @@
    a demandé moins d'animations).
    ============================================================ */
 
+/**
+ * Le calcul lui-même, sans rien toucher à la page : on peut donc le tester
+ * avec des cas connus (voir tests/calculateur.test.js).
+ *   distance  en km · passagers (1 à 3) · parKm = coût au km de la voiture
+ *   trajets   = nombre de trajets comptés (1, ou 40 pour un mois d'allers-retours)
+ */
+function calculerEconomie(distance, passagers, parKm, trajets) {
+  const cout = distance * parKm;
+  const prix = Math.max(0.1, Math.round((cout / (passagers + 1)) * 10) / 10);
+  // On plafonne au coût du trajet : en covoiturage, pas de bénéfice
+  const economie = Math.min(prix * passagers, cout) * trajets;
+  return { cout: Math.round(cout * 100) / 100, prix: prix, economie: economie };
+}
+// Rend la fonction disponible pour les tests lancés avec Node (sans effet dans le navigateur)
+if (typeof module !== 'undefined') { module.exports = { calculerEconomie: calculerEconomie }; }
+
 (function () {
+  if (typeof document === 'undefined') return;
   const km = document.getElementById('calcKm');
   if (!km) return;
 
@@ -46,14 +63,12 @@
     const parKm     = valeur('calcVoiture');
     const trajets   = valeur('calcFrequence');
 
-    const cout = distance * parKm;
-    const prix = Math.max(0.1, Math.round((cout / (passagers + 1)) * 10) / 10);
-    // On plafonne au coût du trajet : en covoiturage, pas de bénéfice
-    const economie = Math.min(prix * passagers, cout) * trajets;
+    const r = calculerEconomie(distance, passagers, parKm, trajets);
+    const economie = r.economie;
 
     kmAffiche.textContent = distance;
-    prixEl.textContent = euros(prix);
-    coutEl.textContent = euros(Math.round(cout * 100) / 100);
+    prixEl.textContent = euros(r.prix);
+    coutEl.textContent = euros(r.cout);
     label.textContent  = 'Vous économisez environ';
     periode.textContent = trajets === 1 ? 'sur ce trajet' : 'par mois (20 jours, aller-retour)';
     defiler(economie);

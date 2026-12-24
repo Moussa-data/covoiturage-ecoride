@@ -121,6 +121,9 @@ function loginUser(string $email, string $motDePasse): bool
  */
 function noterVisite(): void
 {
+  if (DEMO_MODE) {
+    return; // en démonstration, rien n'est écrit
+  }
   $id = $_SESSION['user_id'] ?? null;
   if (!$id || (($_SESSION['visite_notee'] ?? 0) > time() - 600)) {
     return;

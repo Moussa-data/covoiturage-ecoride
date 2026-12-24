@@ -156,8 +156,7 @@ function infosReservation(int $reservationId): ?array
 
 function lienSite(string $chemin): string
 {
-  $schema = IS_PROD ? 'https' : 'http';
-  return $schema . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . $chemin;
+  return urlSite() . $chemin;
 }
 
 /** Prévient le conducteur : nouvelle réservation, ou nouvelle demande à traiter. */

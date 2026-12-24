@@ -46,3 +46,9 @@ composer.lock
 
 # ---- Fichiers de session ----
 sess_*
+
+# ---- Données : aucun compte, trajet ou export ne va dans le dépôt ----
+data/*.json
+data/*.sqlite-wal
+data/*.sqlite-shm
+data/*.verrou
